@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10151d">
+<title>Шашки Онлайн</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#10151d;--panel:#1a222e;--panel2:#222d3b;--text:#eef3f8;--muted:#9ba9b8;--accent:#69d2b1;--light:#e6d9c4;--dark:#5a4034;--red:#d95757;--gold:#e5b85c}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#202c3b,var(--bg) 60%);color:var(--text);font:16px system-ui,Arial,sans-serif;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px max(18px,calc((100vw - 1100px)/2));border-bottom:1px solid #ffffff14}
+.logo{font-weight:900;font-size:22px;letter-spacing:.3px}.logo span{color:var(--accent)}main{max-width:1100px;margin:24px auto;padding:0 16px}
+.layout{display:grid;grid-template-columns:minmax(280px,1fr) 310px;gap:22px;align-items:start}
+.panel{background:linear-gradient(145deg,var(--panel),#151c26);border:1px solid #ffffff12;border-radius:18px;padding:18px;box-shadow:0 15px 40px #0003}
+.board-wrap{width:min(100%,650px);margin:auto}.status{text-align:center;color:var(--muted);margin:0 0 14px;min-height:24px}
+.board{display:grid;grid-template-columns:repeat(var(--n),1fr);aspect-ratio:1;border:8px solid #293545;border-radius:10px;overflow:hidden;box-shadow:0 18px 45px #0007}
+.cell{position:relative;display:grid;place-items:center;min-width:0;cursor:pointer}.cell.light{background:var(--light)}.cell.dark{background:var(--dark)}
+.cell.selected{outline:4px solid var(--gold);outline-offset:-4px}.cell.target:after{content:"";width:24%;height:24%;border-radius:50%;background:#6be0b8cc;position:absolute}
+.piece{width:72%;height:72%;border-radius:50%;z-index:1;display:grid;place-items:center;box-shadow:inset 0 4px 5px #fff5,inset 0 -7px 8px #0006,0 5px 8px #0007;border:3px solid #ffffff40}
+.piece.white{background:linear-gradient(145deg,#fff,#b9c5d0)}.piece.black{background:linear-gradient(145deg,#454d59,#10151d)}
+.piece.king:after{content:"♛";font-size:clamp(17px,4vw,30px);color:var(--gold);text-shadow:0 2px 3px #000}
+h1{font-size:clamp(26px,4vw,38px);margin:0 0 8px}h2{font-size:18px;margin:0 0 14px}
+p{color:var(--muted);line-height:1.5}.field{display:grid;gap:7px;margin:12px 0}label{font-size:13px;color:var(--muted)}
+select,input,button{font:inherit;border-radius:10px;border:1px solid #ffffff20;background:var(--panel2);color:var(--text);padding:11px}
+button{cursor:pointer;transition:.15s}button:hover{filter:brightness(1.15);transform:translateY(-1px)}button.primary{background:var(--accent);color:#10221d;border:0;font-weight:800}button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1}
+small{color:var(--muted)}.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mode{padding:12px;text-align:left}.mode.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.hidden{display:none!important}.turn{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#ffffff08;border-radius:10px;margin-bottom:12px}
+.notice{font-size:13px;color:var(--muted);padding:12px;background:#ffffff08;border-radius:10px;margin-top:14px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.side{order:-1}.board-wrap{max-width:560px}main{margin:14px auto}header{padding:14px 18px}}
+</style>
+</head>
+<body>
+<header><div class="logo">♟ <span>ШАШКИ</span> ОНЛАЙН</div><small>Бесплатная веб-игра</small></header>
+<main>
+<div class="layout">
+<section class="panel">
+<h1>Игровая доска</h1><p class="status" id="status">Выберите режим и начните партию</p>
+<div class="board-wrap"><div class="board" id="board" style="--n:8"></div></div>
+<div class="actions"><button id="newGame" class="primary">Новая игра</button><button id="undo">Отменить ход</button><button id="flip">Перевернуть доску</button></div>
+</section>
+<aside class="panel side">
+<h2>Настройки партии</h2>
+<div class="mode-grid">
+<button class="mode active" data-mode="local">👥 На одном устройстве</button>
+<button class="mode" data-mode="bot">🤖 Против компьютера</button>
+<button class="mode" data-mode="friend">🔗 С другом</button>
+<button class="mode" data-mode="online">🌐 Онлайн</button>
+</div>
+<div class="field"><label for="variant">Вариант правил</label><select id="variant"><option value="ru">Русские шашки · 8×8</option><option value="en">Английские шашки · 8×8</option><option value="intl">Международные · 10×10</option></select></div>
+<div class="field"><label for="difficulty">Сложность компьютера</label><select id="difficulty"><option value="1">Лёгкая</option><option value="2" selected>Средняя</option><option value="3">Сложная (ограниченный поиск)</option></select></div>
+<div class="field"><label for="timer">Время на партию</label><select id="timer"><option value="0">Без ограничения</option><option value="300">5 минут</option><option value="600">10 минут</option><option value="900">15 минут</option></select></div>
+<div class="turn"><span>Ходят</span><strong id="turn">Белые</strong></div>
+<div class="turn"><span>Белые</span><strong id="whiteCount">12</strong></div>
+<div class="turn"><span>Чёрные</span><strong id="blackCount">12</strong></div>
+<div id="friendBox" class="notice hidden">Режим игры с другом пока использует это же устройство. Для игры по ссылке подключим бесплатную синхронизацию на следующем этапе.</div>
+<div id="onlineBox" class="notice hidden">Онлайн-комнаты требуют настройки бесплатного Supabase-проекта. Игровой движок и интерфейс уже готовятся отдельно от сервера.</div>
+<div class="notice"><b>Кратко о правилах</b><br>Выберите шашку своего цвета, затем подсвеченное поле. Взятие обязательно. Дамка и дальность её хода зависят от выбранного варианта.</div>
+</aside>
+</div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+let variant='ru',mode='local',board=[],turn='w',selected=null,legal=[],history=[],flipped=false,gameOver=false,forced=null;
+const dirs=[[-1,-1],[-1,1],[1,-1],[1,1]];
+function size(){return variant==='intl'?10:8} function inside(r,c){return r>=0&&c>=0&&r<size()&&c<size()}
+function cloneB(b){return b.map(row=>row.map(p=>p?{...p}:null))}
+function initial(){let n=size(),rows=variant==='intl'?4:3;board=Array.from({length:n},()=>Array(n).fill(null));for(let r=0;r<n;r++)for(let c=0;c<n;c++)if((r+c)%2===1){if(r<rows)board[r][c]={color:'b',king:false};else if(r>=n-rows)board[r][c]={color:'w',king:false}}turn='w';selected=null;legal=[];history=[];forced=null;gameOver=false;render();setStatus('Ход белых')}
+function forward(color){return color==='w'?-1:1}
+function promote(p,r){if(!p.king&&((p.color==='w'&&r===0)||(p.color==='b'&&r===size()-1)))p.king=true}
+function rawCaptures(b,r,c){
+ const p=b[r][c],out=[];if(!p)return out;
+ if(p.king && variant!=='en'){
+  for(const [dr,dc] of dirs){let rr=r+dr,cc=c+dc,enemy=null;while(inside(rr,cc)&&!b[rr][cc]){rr+=dr;cc+=dc}if(!inside(rr,cc)||b[rr][cc].color===p.color)continue;enemy=[rr,cc];rr+=dr;cc+=dc;while(inside(rr,cc)&&!b[rr][cc]){out.push({from:[r,c],to:[rr,cc],captures:[enemy]});rr+=dr;cc+=dc}}
+ }else{
+  const captureDirs=p.king?dirs:(variant==='en'?[[forward(p.color),-1],[forward(p.color),1]]:dirs);
+  for(const [dr,dc] of captureDirs){let rr=r+dr,cc=c+dc;if(!inside(rr,cc)||!b[rr][cc]||b[rr][cc].color===p.color)continue;let ar=rr+dr,ac=cc+dc;if(inside(ar,ac)&&!b[ar][ac])out.push({from:[r,c],to:[ar,ac],captures:[[rr,cc]]})}
+ }
+ return out;
+}
+function rawQuiet(b,r,c){const p=b[r][c],out=[];if(!p)return out;
+ if(p.king&&variant!=='en'){for(const [dr,dc] of dirs){let rr=r+dr,cc=c+dc;while(inside(rr,cc)&&!b[rr][cc]){out.push({from:[r,c],to:[rr,cc],captures:[]});if(variant==='en')break;rr+=dr;cc+=dc}}}
+ else {let ds=p.king?dirs:[[forward(p.color),-1],[forward(p.color),1]];for(const [dr,dc] of ds){let rr=r+dr,cc=c+dc;if(inside(rr,cc)&&!b[rr][cc])out.push({from:[r,c],to:[rr,cc],captures:[]})}}
+ return out;
+}
+function captureSequences(b,r,c,path=[],captured=[]){
+ const p=b[r][c],moves=rawCaptures(b,r,c).filter(m=>!captured.some(([x,y])=>x===m.captures[0][0]&&y===m.captures[0][1]));
+ if(!moves.length)return path.length?[{from:path[0].from,to:path[path.length-1].to,captures:path.flatMap(x=>x.captures),steps:path}]:[];
+ let results=[];
+ for(const m of moves){let nb=cloneB(b),piece=nb[r][c];nb[r][c]=null;nb[m.to[0]][m.to[1]]=piece;nb[m.captures[0][0]][m.captures[0][1]]=null;
+  const becameKing=!piece.king&&((piece.color==='w'&&m.to[0]===0)||(piece.color==='b'&&m.to[0]===size()-1));
+  if(becameKing&&variant==='en'){results.push({from:path.length?path[0].from:m.from,to:m.to,captures:[...path.flatMap(x=>x.captures),...m.captures],steps:[...path,m]});continue}
+  if(becameKing&&variant==='intl'){results.push({from:path.length?path[0].from:m.from,to:m.to,captures:[...path.flatMap(x=>x.captures),...m.captures],steps:[...path,m]});continue}
+  if(becameKing&&variant==='ru')piece.king=true;
+  results.push(...captureSequences(nb,m.to[0],m.to[1],[...path,m],[...captured,...m.captures]));
+ }
+ return results;
+}
+function allMoves(color,b=board){let caps=[];for(let r=0;r<size();r++)for(let c=0;c<size();c++)if(b[r][c]?.color===color)caps.push(...captureSequences(b,r,c));if(caps.length){if(variant==='intl'){let max=Math.max(...caps.map(m=>m.captures.length));caps=caps.filter(m=>m.captures.length===max)}return caps}
+ let out=[];for(let r=0;r<size();r++)for(let c=0;c<size();c++)if(b[r][c]?.color===color)out.push(...rawQuiet(b,r,c));return out}
+function applyMove(m,record=true){if(record)history.push({board:cloneB(board),turn,gameOver});let [r,c]=m.from,p=board[r][c];board[r][c]=null;
+ if(m.steps){for(let i=0;i<m.steps.length;i++){let st=m.steps[i];if(i===0){};board[st.to[0]][st.to[1]]=p; if(i<m.steps.length-1)board[st.to[0]][st.to[1]]=null;}
+  // Rebuild final state safely from the original move path
+  board=history.length?cloneB(history[history.length-1].board):board;let pos=[r,c];for(const st of m.steps){board[pos[0]][pos[1]]=null;for(const [x,y] of st.captures)board[x][y]=null;pos=st.to;board[pos[0]][pos[1]]=p;promote(p,pos[0]);}
+ }else{board[m.to[0]][m.to[1]]=p;for(const [x,y] of m.captures)board[x][y]=null;promote(p,m.to[0]);}
+ selected=null;legal=[];forced=null;turn=turn==='w'?'b':'w';render();if(!allMoves(turn).length){gameOver=true;setStatus(`Победа ${turn==='w'?'чёрных':'белых'}!`)}else setStatus(`Ход ${turn==='w'?'белых':'чёрных'}`);if(mode==='bot'&&turn==='b'&&!gameOver)setTimeout(botMove,350)}
+function choose(r,c){if(gameOver||(mode==='bot'&&turn==='b'))return;if(selected){let m=legal.find(x=>x.to[0]===r&&x.to[1]===c);if(m){applyMove(m);return}}if(board[r][c]?.color===turn){selected=[r,c];legal=allMoves(turn).filter(m=>m.from[0]===r&&m.from[1]===c);render();return}selected=null;legal=[];render()}
+function render(){let n=size(),el=$('#board');el.style.setProperty('--n',n);el.innerHTML='';let moves=legal.map(m=>m.to.join(','));for(let vr=0;vr<n;vr++)for(let vc=0;vc<n;vc++){let r=flipped?n-1-vr:vr,c=flipped?n-1-vc:vc,cell=document.createElement('div');cell.className='cell '+((r+c)%2?'dark':'light');if(selected?.[0]===r&&selected?.[1]===c)cell.classList.add('selected');if(moves.includes([r,c].join(',')))cell.classList.add('target');let p=board[r][c];if(p){let piece=document.createElement('div');piece.className='piece '+(p.color==='w'?'white':'black')+(p.king?' king':'');cell.append(piece)}cell.onclick=()=>choose(r,c);el.append(cell)}let counts={w:0,b:0};board.flat().forEach(p=>{if(p)counts[p.color]++});$('#whiteCount').textContent=counts.w;$('#blackCount').textContent=counts.b;$('#turn').textContent=turn==='w'?'Белые':'Чёрные';$('#undo').disabled=!history.length}
+function setStatus(s){$('#status').textContent=s}
+function botMove(){let moves=allMoves('b');if(!moves.length)return;let best=moves[0],score=-Infinity;for(const m of moves){let b=cloneB(board);simulate(b,m);let v=evaluate(b,'b');if(v>score){score=v;best=m}}applyMove(best)}
+function simulate(b,m){let p=b[m.from[0]][m.from[1]];b[m.from[0]][m.from[1]]=null;if(m.steps){let pos=m.from;for(const st of m.steps){b[pos[0]][pos[1]]=null;st.captures.forEach(([x,y])=>b[x][y]=null);pos=st.to;b[pos[0]][pos[1]]=p;promote(p,pos[0])}}else{b[m.to[0]][m.to[1]]=p;m.captures.forEach(([x,y])=>b[x][y]=null);promote(p,m.to[0])}}
+function evaluate(b,color){let v=0;for(let r=0;r<size();r++)for(let c=0;c<size();c++){let p=b[r][c];if(p)v+=(p.color===color?1:-1)*(p.king?3.2:1)+(p.color===color?(size()-Math.abs(size()/2-r))*.015:0)}return v}
+document.querySelectorAll('.mode').forEach(btn=>btn.onclick=()=>{document.querySelectorAll('.mode').forEach(x=>x.classList.remove('active'));btn.classList.add('active');mode=btn.dataset.mode;$('#friendBox').classList.toggle('hidden',mode!=='friend');$('#onlineBox').classList.toggle('hidden',mode!=='online');initial()});
+$('#variant').onchange=e=>{variant=e.target.value;initial()};$('#newGame').onclick=initial;$('#undo').onclick=()=>{let h=history.pop();if(!h)return;board=h.board;turn=h.turn;gameOver=h.gameOver;selected=null;legal=[];render();setStatus('Ход отменён')};$('#flip').onclick=()=>{flipped=!flipped;render()};initial();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
